@@ -60,6 +60,16 @@ public actor MemoryCache: CacheServicing {
         evictIfNeeded(typeKey: typeKey)
     }
 
+    /// Stores an existing entry and keeps its dates.
+    public func set<T: Cacheable>(entry: CacheEntry<T>) {
+        let typeKey = T.cacheIdentifier
+        let id = entry.value.cacheId
+
+        storage[typeKey, default: [:]][id] = entry
+        updateAccessOrder(typeKey: typeKey, id: id)
+        evictIfNeeded(typeKey: typeKey)
+    }
+
     public func remove<T: Cacheable>(_ type: T.Type, id: String) async {
         let typeKey = T.cacheIdentifier
         storage[typeKey]?[id] = nil

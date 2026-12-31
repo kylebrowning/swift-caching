@@ -32,7 +32,7 @@ public struct TieredCache: CacheServicing, Sendable {
         // Fall back to disk
         if let entry = await disk.get(type, id: id) {
             // Promote to memory for next time
-            await memory.set(entry.value, expiresIn: entry.expiresAt.map { $0.timeIntervalSinceNow })
+            await memory.set(entry: entry)
             return entry
         }
 

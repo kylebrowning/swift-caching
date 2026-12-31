@@ -68,16 +68,26 @@ extension LandmarkService {
                         await store.setLandmarks(cached, source: .cache)
                     } else {
                         await store.setLoading()
-                        let landmarks = try await fetchFromNetwork(client: client, baseURL: baseURL)
-                        await cache.set(landmarks)
-                        await store.setLandmarks(landmarks, source: .network)
+                        do {
+                            let landmarks = try await fetchFromNetwork(client: client, baseURL: baseURL)
+                            await cache.set(landmarks)
+                            await store.setLandmarks(landmarks, source: .network)
+                        } catch {
+                            await store.setError(error)
+                            throw error
+                        }
                     }
 
                 case .networkOnly:
                     await store.setLoading()
-                    let landmarks = try await fetchFromNetwork(client: client, baseURL: baseURL)
-                    await cache.set(landmarks)
-                    await store.setLandmarks(landmarks, source: .network)
+                    do {
+                        let landmarks = try await fetchFromNetwork(client: client, baseURL: baseURL)
+                        await cache.set(landmarks)
+                        await store.setLandmarks(landmarks, source: .network)
+                    } catch {
+                        await store.setError(error)
+                        throw error
+                    }
 
                 case .cacheOnly:
                     if let cached = await cache.getValue([Landmark].self, id: [Landmark].cacheIdentifier) {
@@ -190,13 +200,11 @@ extension LandmarkService {
             fetchLandmark: { id in
                 try await Task.sleep(for: .milliseconds(200))
                 return Landmark.sampleData
-                    .first { $0.id == id }?
-                    .domainModel
+                    .first { $0.id.uuidString == id }
             },
             fetchLandmarksByCategory: { category in
                 try await Task.sleep(for: .milliseconds(300))
                 return Landmark.sampleData
-                    .compactMap(\.domainModel)
                     .filter { $0.category == category }
             },
             clearCache: {
